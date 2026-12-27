@@ -443,6 +443,12 @@ export type AppSent =
       sometimes: never;
     }
   | {
+      type: "pi_chat";
+      from: "lib/services/bridge_service.dart (raw)";
+      always: "action" | "chatId" | "type";
+      sometimes: "projectPath" | "text";
+    }
+  | {
       type: "prepare_file_download";
       from: "ClientMessage.prepareFileDownload";
       always: "filePath" | "projectPath" | "requestId" | "type";
@@ -1085,6 +1091,11 @@ export type AppRead =
       type: "permission_resolved";
       required: "toolUseId";
       optional: never;
+    }
+  | {
+      type: "pi_event";
+      required: "chatId" | "event";
+      optional: "text";
     }
   | {
       type: "pins";

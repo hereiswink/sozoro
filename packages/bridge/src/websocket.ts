@@ -15,6 +15,7 @@ import {
 import type { Server as HttpServer } from "node:http";
 import { randomUUID } from "node:crypto";
 import { execFile, execFileSync } from "node:child_process";
+import { PiChats } from "./pi-chats.js";
 import { WebSocketServer, WebSocket } from "ws";
 import {
   publicQueuedInput,
@@ -532,6 +533,7 @@ export class BridgeWebSocketServer {
   readonly antigravityStore: AntigravityStore;
   readonly antigravityPermissionsStore: AntigravityConfigPermissionsStore;
   readonly antigravityApprovalHistoryStore: AntigravityApprovalHistoryStore;
+  private readonly piChats = new PiChats();
   readonly terminalManager: TerminalManager<WebSocket>;
   antigravityUsageCache: { at: number; usage: UsageInfo[] } | undefined;
   private antigravityUsageRead: Promise<UsageInfo[]> | undefined;
@@ -1422,6 +1424,7 @@ export class BridgeWebSocketServer {
     this.flushAllDeltaBatches();
     this.bots.setEnabled(false, "bridge_restart");
     this.sessionManager.destroyAll();
+    this.piChats.destroy();
     this.terminalManager.destroyAll();
     this.flushAllDeltaBatches();
     this.completionGate.dispose();
@@ -1510,6 +1513,7 @@ export class BridgeWebSocketServer {
       this.recentSessionsRequestIds.delete(ws);
       this.discardClientDeltaBatches(ws);
       this.clearPendingClaudeResumeInputs(ws);
+      this.piChats.close(ws);
       this.terminalManager.detachSubscriber(ws);
     });
 
@@ -2114,6 +2118,10 @@ export class BridgeWebSocketServer {
 
       case "terminal_list":
         await handleTerminalList(this, msg, ws);
+        break;
+
+      case "pi_chat":
+        await this.piChats.handle(this, ws, msg);
         break;
 
       case "terminal_open":
@@ -3229,6 +3237,7 @@ export class BridgeWebSocketServer {
 
   private protocolCapabilities(): string[] {
     return [
+      ...(this.piChats.enabled ? ["pi_chat_v1"] : []),
       ...BRIDGE_PROTOCOL_CAPABILITIES,
       ...this.bots.capabilities,
       ...(this.hiddenProjectsEnabled ? [HIDDEN_PROJECTS_CAPABILITY] : []),

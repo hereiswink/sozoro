@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../features/pi_chat_screen.dart';
 import '../features/session_list/session_list_screen.dart' show recentProjects;
 import '../features/projects/widgets/project_manager_sheet.dart';
 import '../features/project_setup/widgets/new_project_sheet.dart';
@@ -1729,6 +1730,24 @@ class _NewSessionSheetContentState extends State<_NewSessionSheetContent> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               NewSessionDragHandle(appColors: appColors),
+              if (!widget.lockProvider &&
+                  !widget.multiProjectOnly &&
+                  widget.bridge?.supportsPiChat == true)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    icon: const Icon(Icons.chat_bubble_outline),
+                    label: const Text('Pi Chat · Preview'),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => PiChatScreen(
+                          bridge: widget.bridge!,
+                          projectPath: _pathController.text.trim(),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               NewSessionSheetTitle(
                 provider: _provider,
                 lockProvider: widget.lockProvider,

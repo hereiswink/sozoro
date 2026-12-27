@@ -1001,6 +1001,13 @@ export type ClientMessage =
       projectPath?: string;
     }
   | {
+      type: "pi_chat";
+      chatId: string;
+      action: "open" | "prompt" | "abort" | "close";
+      projectPath?: string;
+      text?: string;
+    }
+  | {
       type: "terminal_open";
       requestId: string;
       projectPath?: string;
@@ -2020,6 +2027,12 @@ export type ServerMessage =
       projectCwd?: string;
       error?: string;
       errorCode?: TerminalErrorCode;
+    }
+  | {
+      type: "pi_event";
+      chatId: string;
+      event: "ready" | "delta" | "done" | "error" | "closed";
+      text?: string;
     }
   | {
       type: "terminal_open_result";
@@ -3600,6 +3613,14 @@ export function parseClientMessage(data: string): ClientMessage | null {
           typeof msg.projectPath !== "string"
         )
           return null;
+        break;
+      case "pi_chat":
+        if (!isNonEmptyString(msg.chatId) || msg.chatId.length > 100) return null;
+        if (msg.action === "open") {
+          if (!isNonEmptyString(msg.projectPath)) return null;
+        } else if (msg.action === "prompt") {
+          if (!isNonEmptyString(msg.text) || msg.text.length > 65536) return null;
+        } else if (msg.action !== "abort" && msg.action !== "close") return null;
         break;
       case "terminal_open":
         if (!isNonEmptyString(msg.requestId)) return null;

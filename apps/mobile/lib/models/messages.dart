@@ -1979,6 +1979,11 @@ sealed class ServerMessage {
         error: json['error'] as String?,
         errorCode: json['errorCode'] as String?,
       ),
+      'pi_event' => PiEventMessage(
+        chatId: json['chatId'] as String,
+        event: json['event'] as String,
+        text: json['text'] as String?,
+      ),
       'terminal_open_result' => TerminalOpenResultMessage(
         requestId: json['requestId'] as String,
         terminal: json['terminal'] is Map
@@ -4948,6 +4953,13 @@ class TerminalListResultMessage implements ServerMessage {
     this.error,
     this.errorCode,
   });
+}
+
+class PiEventMessage implements ServerMessage {
+  final String chatId;
+  final String event;
+  final String? text;
+  const PiEventMessage({required this.chatId, required this.event, this.text});
 }
 
 class TerminalOpenResultMessage implements ServerMessage {

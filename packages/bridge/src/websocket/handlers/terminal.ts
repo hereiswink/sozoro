@@ -10,7 +10,7 @@ import {
   isPathAllowed,
 } from "../file-access.js";
 
-async function resolveTerminalCwd(
+export async function resolveTerminalCwd(
   server: BridgeWebSocketServer,
   requestedPath?: string,
 ): Promise<string> {

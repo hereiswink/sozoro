@@ -536,6 +536,32 @@ class BridgeService implements BridgeServiceBase {
   bool get supportsClaudeSessionSettings =>
       _protocolCapabilities.contains('claude_session_settings_v1');
 
+  bool get supportsPiChat => _protocolCapabilities.contains('pi_chat_v1');
+
+  // A Pi session is scoped to this socket. Never replay input after reconnect.
+  bool sendPiChat(
+    String chatId,
+    String action, {
+    String? projectPath,
+    String? text,
+  }) {
+    if (!supportsPiChat ||
+        !isConnected ||
+        _protocolCompatibility?.isCompatible != true) {
+      return false;
+    }
+    return _writeConnected(
+      ClientMessage.raw({
+        'type': 'pi_chat',
+        'chatId': chatId,
+        'action': action,
+        'projectPath': ?projectPath,
+        'text': ?text,
+      }),
+      allowQueue: false,
+    );
+  }
+
   /// Bridge understands the remote terminal protocol (`terminal_*`).
   bool get supportsTerminal => _protocolCapabilities.contains('terminal_v1');
 
@@ -1754,6 +1780,8 @@ class BridgeService implements BridgeServiceBase {
                 // File transfer dialogs consume this correlated global
                 // response. It must never become a chat transcript entry.
                 _legacyFileDownloadResponseDeadline = null;
+                _messageController.add(msg);
+              case PiEventMessage():
                 _messageController.add(msg);
               case FileUploadReadyMessage() || FileUploadCompleteMessage():
                 // Upload dialogs consume correlated global responses. Keep
